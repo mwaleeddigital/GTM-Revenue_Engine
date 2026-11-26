@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revenue Engine</title>
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("re-theme"); } catch (e) {}
+    document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  })();
+</script>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<script type="application/json" id="dashboard-data">__DATA__</script>
+<div class="glow" aria-hidden="true"></div>
+
+<div x-data="dashboard()" x-cloak class="relative z-[1]">
+
+  <!-- Floating nav -->
+  <div class="sticky top-3 z-20 px-3 sm:top-5">
+    <nav class="mx-auto flex w-full max-w-[640px] items-center justify-between gap-2 rounded-full px-2 py-1.5 backdrop-blur-xl" style="background: color-mix(in srgb, var(--panel) 78%, transparent); box-shadow: 0 0 0 1px var(--hair), var(--shadow)" aria-label="Sections">
+      <a href="#top" class="flex items-center gap-2 rounded-full py-1 pl-1 pr-3">
+        <span class="grid size-7 place-items-center rounded-full bg-ink text-page"><i data-lucide="workflow" class="size-[15px]"></i></span>
+        <span class="text-[13.5px] font-medium tracking-[-0.02em]">Revenue Engine</span>
+      </a>
+      <div class="hidden items-center gap-0.5 text-[13px] text-ink-2 sm:flex">
+        <template x-for="s in sections" :key="s.id">
+          <a :href="`#${s.id}`" class="rounded-full px-3 py-1.5 transition-colors duration-300 hover:bg-sunk hover:text-ink" x-text="s.label"></a>
+        </template>
+      </div>
+      <button @click="toggleTheme()" class="grid size-8 place-items-center rounded-full text-ink-2 transition-colors duration-300 hover:bg-sunk" :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
+        <i :data-lucide="theme === 'dark' ? 'sun' : 'moon'" class="size-4"></i>
+      </button>
+    </nav>
+  </div>
+
+  <main id="top" class="mx-auto max-w-[1200px] px-4 pb-24 pt-14 sm:px-8 sm:pt-20">
+
+    <!-- Intro -->
+    <header class="rise max-w-[780px]">
+      <span class="pill"><span class="size-1.5 rounded-full bg-good"></span><span x-text="`Demo data, last run ${d.generated}`"></span></span>
+      <h1 class="mt-5 text-[2.1rem] font-medium leading-[1.08] tracking-[-0.045em] sm:text-[3rem]" x-text="d.headline"></h1>
+      <p class="lede mt-4 text-[15px] leading-relaxed" x-text="d.subhead"></p>
+    </header>
+
+    <!-- Bento -->
+    <section class="mt-12 grid grid-cols-1 gap-4 lg:grid-cols-12" aria-label="Overview">
+      <!-- Lead to cash flow -->
+      <div class="shell rise lg:col-span-8" style="animation-delay:80ms">
+        <div class="core h-full p-5 sm:p-6">
+          <h2 class="h2">Every lead, from import to outcome</h2>
+          <p class="mt-1 max-w-[56ch] text-[13px] text-ink-3">Cleanup, scoring and routing in one picture. Hover a band to see how many leads took that path.</p>
+          <div x-ref="flow" class="mt-4 h-[380px] w-full sm:h-[520px] lg:h-[660px]" role="img" aria-label="Flow of leads from import to outcome"></div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4 lg:col-span-4">
+        <!-- Pipeline by stage -->
+        <div class="shell rise" style="animation-delay:160ms">
+          <div class="core p-5 sm:p-6">
+            <p class="label">Open pipeline</p>
+            <p class="mt-2 text-[2.6rem] font-medium leading-none tracking-[-0.05em] num" x-text="usd(d.metrics.open_pipeline, true)"></p>
+            <p class="mt-2 text-[13px] text-ink-3" x-text="`${d.metrics.open_deals} open deals, in funnel order`"></p>
+            <ul class="mt-5 space-y-3">
+              <template x-for="s in d.stages" :key="s.stage">
+                <li>
+                  <div class="flex items-baseline justify-between gap-3 text-[13px]"><span class="truncate text-ink-2" x-text="s.label"></span><span class="num font-medium" x-text="usd(s.pipeline_amount, true)"></span></div>
+                  <div class="track mt-1.5"><div class="bar bg-accent" :style="`width:${w(s.pipeline_amount, d.stage_max)}%`"></div></div>
+                </li>
+              </template>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Win rate -->
+        <div class="shell rise" style="animation-delay:240ms">
+          <div class="core p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-3">
+              <p class="label">Win rate</p>
+              <span class="pill">won out of closed</span>
+            </div>
+            <div class="relative mx-auto mt-3 max-w-[250px]">
+              <div x-html="gauge(d.metrics.win_rate || 0)"></div>
+              <p class="absolute inset-x-0 bottom-0 text-center text-[2.2rem] font-medium leading-none tracking-[-0.05em] num" x-text="pct(d.metrics.win_rate, 0)"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="shell rise flex-1" style="animation-delay:320ms">
+          <dl class="core grid h-full grid-cols-2">
+            <template x-for="(s, i) in d.strip" :key="s.label">
+              <div class="flex flex-col justify-center px-5 py-4" :style="`box-shadow: ${i % 2 ? 'inset 1px 0 0 var(--hair)' : 'none'}${i > 1 ? ', inset 0 1px 0 var(--hair)' : ''}`">
+                <dt class="label" x-text="s.label"></dt>
+                <dd class="mt-1 text-[1.35rem] font-medium tracking-[-0.03em] num" x-text="s.value"></dd>
+                <dd class="text-[12px] text-ink-3" x-text="s.note"></dd>
+              </div>
+            </template>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- Revenue -->
+    <section id="revenue" class="mt-24 scroll-mt-24" aria-labelledby="rev-h">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="max-w-[680px]">
+          <h2 id="rev-h" class="text-[1.6rem] font-medium tracking-[-0.035em]">Bookings and billed revenue</h2>
+          <p class="lede mt-2">Closed-won deal value by close month, against cash from paid Stripe invoices. The gap between them is revenue that is signed but not yet billed.</p>
+        </div>
+        <div class="seg" role="group" aria-label="View">
+          <template x-for="v in [['bookings', 'Bookings'], ['billed', 'Billed'], ['compare', 'Compare'], ['table', 'Table']]" :key="v[0]">
+            <button :aria-pressed="revView === v[0]" @click="setRevView(v[0])" x-text="v[1]"></button>
+          </template>
+        </div>
+      </div>
+      <div class="shell mt-8">
+        <div class="core p-5 sm:p-6">
+          <div class="flex flex-wrap gap-2">
+            <span class="pill"><span class="h-[3px] w-3 rounded-full bg-s1"></span>Bookings <span class="text-ink-3 num" x-text="usd(d.revenue_totals.bookings, true)"></span></span>
+            <span class="pill"><span class="h-[3px] w-3 rounded-full bg-s2"></span>Billed <span class="text-ink-3 num" x-text="usd(d.revenue_totals.billed, true)"></span></span>
+            <span class="pill" x-text="d.revenue.length + ' months with activity' + (revView === 'compare' || revView === 'table' ? '' : ', latest highlighted')"></span>
+          </div>
+          <div x-show="revView === 'bookings' || revView === 'billed'" class="mt-12"
+               x-html="pillBars(d.revenue.map((r) => ({label: r.label, short: r.label[0], value: revView === 'billed' ? r.billed_revenue : r.bookings})), {highlight: d.revenue.length - 1, fmt: (v) => usd(v, true), height: 260})"></div>
+          <div x-show="revView === 'compare'" x-ref="revenue" class="mt-3 h-[320px] w-full" role="img" aria-label="Monthly bookings and billed revenue"></div>
+          <div x-show="revView === 'table'" class="mt-4 overflow-x-auto">
+            <table class="tbl">
+              <thead><tr><th>Month</th><th class="r">Bookings</th><th class="r">Billed revenue</th></tr></thead>
+              <tbody>
+                <template x-for="r in d.revenue" :key="r.month">
+                  <tr><td x-text="r.label_long"></td><td class="r" x-text="usd(r.bookings)"></td><td class="r" x-text="usd(r.billed_revenue)"></td></tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quality + outbound test -->
+    <section id="quality" class="mt-24 scroll-mt-24 grid grid-cols-1 gap-4 lg:grid-cols-2" aria-label="Data quality and outbound test">
+      <div class="panel flex flex-col p-6">
+        <h2 class="h2">Data cleanup before the CRM</h2>
+        <p class="mt-1 text-[13px] text-ink-3">What dedupe and enrichment fixed this run, so each person has one clean record.</p>
+        <dl class="mt-6 grid grid-cols-3 gap-4">
+          <div><dt class="label">Records in</dt><dd class="mt-1 text-[1.6rem] font-medium tracking-[-0.03em] num" x-text="n(d.quality.raw_records)"></dd></div>
+          <div><dt class="label">Invalid dropped</dt><dd class="mt-1 text-[1.6rem] font-medium tracking-[-0.03em] num" x-text="n(d.quality.invalid_dropped)"></dd></div>
+          <div><dt class="label">Duplicates merged</dt><dd class="mt-1 text-[1.6rem] font-medium tracking-[-0.03em] num" x-text="n(d.quality.duplicates_merged)"></dd></div>
+        </dl>
+        <p class="label mt-7">Missing fields: name, title, company or domain</p>
+        <div class="mt-3 space-y-4">
+          <div>
+            <div class="flex items-baseline justify-between text-[13px]"><span class="text-ink-2">Before cleanup</span><span class="num font-medium" x-text="d.quality.missing_fields_before"></span></div>
+            <div class="track mt-1.5"><div class="bar bg-ink-3/50" style="width:100%"></div></div>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between text-[13px]"><span class="text-ink-2">After cleanup</span><span class="num font-medium" x-text="d.quality.missing_fields_after"></span></div>
+            <div class="track mt-1.5"><div class="bar bg-accent" :style="`width:${w(d.quality.missing_fields_after, d.quality.missing_fields_before)}%`"></div></div>
+          </div>
+        </div>
+        <p class="mt-auto rounded-[12px] px-4 py-3 text-[13px] leading-relaxed text-ink-2" style="background:var(--shell); margin-top: 1.5rem" x-text="`${n(d.quality.enriched)} records were enriched. A merge keeps the most complete value for each field, so the surviving record is never worse than any duplicate it absorbed.`"></p>
+      </div>
+
+      <div class="panel flex flex-col p-6">
+        <h2 class="h2">Outbound copy test</h2>
+        <p class="mt-1 text-[13px] text-ink-3">Tier B leads, split evenly by a hash of their email: a generic opener against one built from the lead's buying signal.</p>
+        <div class="mt-6 space-y-6">
+          <template x-for="m in d.ab.metrics" :key="m.label">
+            <div>
+              <p class="label" x-text="m.label"></p>
+              <div class="mt-2 space-y-3">
+                <template x-for="arm in [{k: 'a', name: 'A: generic', cls: 'bg-s2'}, {k: 'b', name: 'B: signal-based', cls: 'bg-s1'}]" :key="arm.k">
+                  <div>
+                    <div class="flex items-baseline justify-between text-[13px]"><span class="text-ink-2" x-text="arm.name"></span><span class="num"><span class="font-medium" x-text="pct(m[arm.k])"></span> <span class="text-ink-3" x-text="`${m[arm.k + '_n']} of ${m.sent[arm.k]}`"></span></span></div>
+                    <div class="track mt-1.5"><div class="bar" :class="arm.cls" :style="`width:${w(m[arm.k], Math.max(m.a, m.b))}%`"></div></div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+        </div>
+        <div class="mt-6 flex gap-3 rounded-[12px] px-4 py-3" style="background:var(--shell)">
+          <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="d.ab.significant ? 'bg-good' : 'bg-mute'"></span>
+          <p class="text-[13px] leading-relaxed text-ink-2" x-text="d.ab.verdict"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Owners -->
+    <section id="team" class="mt-24 scroll-mt-24" aria-labelledby="own-h">
+      <div class="max-w-[680px]">
+        <h2 id="own-h" class="text-[1.6rem] font-medium tracking-[-0.035em]">Account executives</h2>
+        <p class="lede mt-2">Open pipeline and closed business for each owner, from the CRM.</p>
+      </div>
+      <div class="shell mt-8">
+        <div class="core overflow-x-auto">
+          <table class="tbl min-w-[640px]">
+            <thead><tr><th>Owner</th><th class="r">Open deals</th><th class="w-[22%]">Open pipeline</th><th class="r">Won</th><th class="r">Bookings</th><th class="r">Win rate</th></tr></thead>
+            <tbody>
+              <template x-for="o in d.owners" :key="o.owner_email">
+                <tr>
+                  <td>
+                    <div class="flex items-center gap-3">
+                      <span class="grid size-8 shrink-0 place-items-center rounded-full bg-sunk text-[12px] font-medium text-ink-2" x-text="o.name.split(' ').map((x) => x[0]).join('')"></span>
+                      <div><p class="font-medium" x-text="o.name"></p><p class="text-[12px] text-ink-3" x-text="o.owner_email"></p></div>
+                    </div>
+                  </td>
+                  <td class="r" x-text="o.open_deals"></td>
+                  <td>
+                    <div class="flex items-center gap-3"><div class="track flex-1"><div class="bar bg-accent" :style="`width:${w(o.open_pipeline, d.owner_max)}%`"></div></div><span class="w-14 text-right num" x-text="usd(o.open_pipeline, true)"></span></div>
+                  </td>
+                  <td class="r" x-text="o.won_deals"></td>
+                  <td class="r" x-text="usd(o.bookings, true)"></td>
+                  <td class="r font-medium" x-text="pct(o.win_rate, 0)"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fit heatmap -->
+    <section id="fit" class="mt-24 scroll-mt-24" aria-labelledby="fit-h">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="max-w-[680px]">
+          <h2 id="fit-h" class="text-[1.6rem] font-medium tracking-[-0.035em]">Where the best-fit leads are</h2>
+          <p class="lede mt-2">Average ICP score of this run's leads, by industry and company size. Hover a cell for the lead count. Empty cells had no leads.</p>
+        </div>
+        <div class="flex flex-wrap gap-3" x-html="heatLegend(d.fit.legend)"></div>
+      </div>
+      <div class="shell mt-8">
+        <div class="core p-4 sm:p-6">
+          <div class="[--heat-label:112px] sm:[--heat-label:200px]" x-html="heatmap(d.fit.rows, d.fit.cols, d.fit.cells, {levels: d.fit.levels, fmt: (v) => v ? `average score ${v}` : 'no leads', title: (r, c) => d.fit.counts[r][c] ? `, ${d.fit.counts[r][c]} lead${d.fit.counts[r][c] === 1 ? '' : 's'}` : ''})"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top leads -->
+    <section id="leads" class="mt-24 scroll-mt-24" aria-labelledby="leads-h">
+      <div class="max-w-[680px]">
+        <h2 id="leads-h" class="text-[1.6rem] font-medium tracking-[-0.035em]">Best-fit leads this run</h2>
+        <p class="lede mt-2">The top-scoring contact at each company. Every point in the score has a written reason, saved on the HubSpot contact so the rep can see why the lead was routed to them.</p>
+      </div>
+      <div class="shell mt-8">
+        <div class="core overflow-x-auto">
+          <table class="tbl min-w-[900px]">
+            <thead><tr><th>Lead</th><th class="r">Score</th><th>Routed to</th><th>Why it scored</th></tr></thead>
+            <tbody>
+              <template x-for="l in d.top_leads" :key="l.company">
+                <tr>
+                  <td class="min-w-[220px]">
+                    <p class="font-medium" x-text="l.company"></p>
+                    <p class="text-[12px] text-ink-3" x-text="[[l.first_name, l.last_name].filter(Boolean).join(' '), l.title].filter(Boolean).join(', ')"></p>
+                  </td>
+                  <td class="r">
+                    <span class="block text-[15px] font-medium" x-text="l.score"></span><span class="mt-0.5 inline-block whitespace-nowrap rounded-full px-1.5 py-px text-[11px] text-accent" style="background:var(--accent-soft)" x-text="`Tier ${l.tier}`"></span>
+                  </td>
+                  <td class="whitespace-nowrap"><p x-text="l.owner_name"></p><p class="text-[12px] text-ink-3" x-text="l.rule_label"></p></td>
+                  <td>
+                    <div class="flex flex-wrap gap-1.5">
+                      <template x-for="r in l.reasons" :key="r">
+                        <span class="rounded-full px-2 py-0.5 text-[11.5px] text-ink-2 num" style="background:var(--shell); box-shadow: 0 0 0 1px var(--hair)" x-text="r"></span>
+                      </template>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-24 flex flex-wrap items-center justify-between gap-3 pt-6 text-[12.5px] text-ink-3" style="box-shadow: inset 0 1px 0 var(--hair)">
+      <span>Demo data: every company, person and invoice is fictional.</span>
+      <span>Numbers come from the warehouse models in <code class="rounded-md bg-sunk px-1.5 py-0.5">sql/</code></span>
+    </footer>
+  </main>
+</div>
+
+<script>/*__JS__*/</script>
+</body>
+</html>
